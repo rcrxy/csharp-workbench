@@ -1,28 +1,31 @@
-# CSharpWorkbench Formatting Core
+# C# Workbench Formatter
 
-This directory contains the reusable formatting engine for C# Workbench.
+The [VS Code extension](../src/features/formatting) sends source text, matching EditorConfig properties,
+and editor fallback values to the formatter. Each request specifies a language and an optional selection.
+The formatter returns text edits for the requested document or range.
 
 ## Projects
 
-- `CSharpWorkbench.Formatting.Core` targets `netstandard2.0` and owns language-neutral formatting contracts and dispatch.
-- `CSharpWorkbench.Formatting.Core.Tests` targets `net10.0` and validates the Core independently of VS Code and process hosting.
+| Project | Responsibility |
+| --- | --- |
+| [Formatting.Core](src/CSharpWorkbench.Formatting.Core) | Resolves options and formats C#, Razor, and CSHTML documents and selections. Targets `netstandard2.0`. |
+| [Formatter](src/CSharpWorkbench.Formatter) | Hosts the formatting engine and handles the request and response protocol over standard input and output. Targets `net10.0`. |
+| [Formatting.Core.Tests](tests/CSharpWorkbench.Formatting.Core.Tests) | Tests formatting rules, selections, and embedded C# snippets. |
+| [Formatter.Tests](tests/CSharpWorkbench.Formatter.Tests) | Tests process behavior and protocol framing. |
 
-Roslyn is the implementation technology for C# formatting. It is not the boundary of the formatting engine.
+The C# formatter uses Roslyn for syntax analysis, formatting, and import organization. Workbench handles
+continuation indentation and line wrapping. The Razor formatter identifies markup and embedded C# regions
+and delegates C# snippets to the same formatter.
 
-## Boundary
+See the [configuration reference](../SUPPORTED_CONFIGURATIONS.md) for supported properties and defaults.
 
-TypeScript resolves `.editorconfig` files and collects editor fallback values. It passes raw key/value properties and fallback values to Formatting Core. The C# option resolver interprets standard and `csharp_*` properties, creates typed options, and maps them to Roslyn.
+## Build and test
 
-`FormattingEngine` currently dispatches document requests to the C# formatter. Existing C# range and snippet behavior remains inside the C# implementation boundary.
-
-The formatter tool and wire protocol are separate layers and are not part of this project.
-
-## Tests
-
-Run the Formatting Core tests directly:
+Run these commands from the repository root with the .NET 10 SDK or a compatible SDK.
 
 ```shell
-dotnet test ./formatting/CSharpWorkbench.Formatting.slnx --configuration Release
+dotnet build formatting/src/CSharpWorkbench.Formatter/CSharpWorkbench.Formatter.csproj --configuration Release
+dotnet test formatting/CSharpWorkbench.Formatting.slnx --configuration Release
 ```
 
-The repository-level `npm run pretest` command also runs the Core tests.
+To run only the formatting engine tests, use `dotnet test formatting/tests/CSharpWorkbench.Formatting.Core.Tests`.

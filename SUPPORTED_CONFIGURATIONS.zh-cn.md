@@ -2,23 +2,16 @@
 
 [English](SUPPORTED_CONFIGURATIONS.md)
 
-本文档记录 C# Workbench 当前能够识别并实际应用的配置属性。属性能够被 `editorconfig` 解析器返回，并不代表
-Workbench 已经实现其对应行为。
-
 ## EditorConfig
 
-### 解析架构
+### 配置优先级
 
-TypeScript 扩展宿主使用 `editorconfig` 包解析项目中匹配的配置文件，并把原始字符串键值映射发送给 Formatter
-Tool。C# Formatting Core 负责解释支持的属性并定义所有固定格式化默认值；扩展不再附带默认 EditorConfig
-Profile。
-
-通用解析顺序如下：
+C# Workbench 按以下顺序采用首个可用的值。
 
 1. 项目中匹配的 `.editorconfig` 属性。
 2. 对具体规则明确支持的兼容别名。
 3. 仅对存在动态等价项的属性，使用当前 VS Code 编辑器或文档状态。
-4. C# Formatting Core 中定义的默认值。
+4. 格式化器默认值。
 
 ### 已应用的通用属性
 
@@ -33,11 +26,10 @@ Profile。
 | `trim_trailing_whitespace` | `true`、`false`      | 启用时删除换行符前的尾随空格和 Tab。                              |
 | `charset`                  | `utf-8`、`utf-8-bom` | 添加或移除 UTF-8 BOM；其他字符集值可被解析，但不会触发文件转码。  |
 
-这些属性当前应用于 Razor 和 C# 文档格式化。`max_line_length` 会处理 C# 文档以及 Razor `@code`、
-`@functions` 中的 C# 代码；当 `html_attribute_wrap = normal` 时，也会用于判断 Razor/HTML 标签属性是否换行。
+`max_line_length` 适用于 C# 文档和 Razor 的 `@code`、`@functions` 代码块。设置 `html_attribute_wrap = normal` 时，
+它也控制 Razor 和 HTML 标签的属性换行。
 
-对于 C# **格式化文档**，会应用表中的全部属性。**格式化选定内容**只对选中的完整行应用缩进和
-`trim_trailing_whitespace`，不会改变整个文档的换行符、末尾换行或 BOM。
+在 C# 中，**格式化选定内容**只修改选区涉及的语法结构，保留文档整体的换行风格、末尾换行和 BOM。
 
 ### C# 缩进
 
@@ -49,9 +41,6 @@ Profile。
 | `csharp_indent_switch_labels`            | `true`、`false`                                    | `true`                  | 相对包含它们的 `switch` 缩进 `case` 和 `default` 标签。 |
 | `csharp_indent_case_contents_when_block` | `true`、`false`                                    | `true`                  | 缩进 case 标签下的显式代码块及其语句。                  |
 | `csharp_indent_labels`                   | `flush_left`、`one_less_than_current`、`no_change` | `one_less_than_current` | 控制普通语句标签的缩进。                                |
-
-C# 文档同时支持**格式化文档**和**格式化选定内容**。Razor `@code` 与 `@functions` 代码块通过同一条
-Formatting Core 链路使用 Roslyn 格式化。
 
 `csharp_indent_block_contents` 同样应用于 Razor 控制块内的 C# 语句和标记。支持的控制结构包括
 `@if`/`else if`/`else`、`@for`、`@foreach`、`@while`、`@switch`、`@using`、`@lock`、
@@ -112,7 +101,7 @@ Razor 控制块同样应用这些换行规则。其左花括号使用 `csharp_ne
 `csharp_space_between_parentheses` 对选中的控制流、括号表达式和类型转换上下文应用相同的内部边界规则。多行参数
 列表已有的换行会被保留；对象创建、lambda 参数列表、元组和无法可靠分类的括号形式不会应用这些规则。
 
-### C# 包装与单行保留
+### C# 自动换行与单行保留
 
 | 属性                                     | 支持的值        | 默认值 |
 | ---------------------------------------- | --------------- | ------ |
@@ -120,8 +109,18 @@ Razor 控制块同样应用这些换行规则。其左花括号使用 `csharp_ne
 | `csharp_preserve_single_line_blocks`     | `true`、`false` | `true` |
 | `dotnet_style_operator_placement_when_wrapping` | `beginning_of_line`、`end_of_line` | `beginning_of_line` |
 
-C# 格式化使用 Roslyn 语法树与格式化服务。Workbench 的换行层同样通过 Roslyn 语法节点和 token 选择已支持的
-换行边界。
+已有的多行调用链、实参和形参列表、赋值、二元和条件表达式、Lambda 表达式按语法层级缩进。
+同一条链的续行对齐，嵌套表达式增加一级缩进。即使设置 `max_line_length = off`，仍会整理已有续行。
+
+### C# using 排序
+
+整份 C# 文档格式化时，显式设置下列任一属性会启用 Roslyn 的 using 整理功能。两项均未设置时保留原顺序。
+选区和内嵌代码片段不重排 using。下表默认值仅在启用整理后适用。
+
+| 属性 | 默认值 | 作用 |
+| --- | --- | --- |
+| `dotnet_sort_system_directives_first` | `true` | 优先排列 System 命名空间。设为 `false` 时仍按名称排序。 |
+| `dotnet_separate_import_directive_groups` | `false` | 设为 `true` 时在不同的顶级命名空间组之间插入空行。 |
 
 ### HTML 与 Razor 标签
 
@@ -134,8 +133,8 @@ C# 格式化使用 Roslyn 语法树与格式化服务。Workbench 的换行层�
 | `html_space_after_last_attribute`                              | `true`、`false`                                                                          | `false`          | 控制最后一个属性和 `>` 之间的空格。                                 |
 | `html_space_before_self_closing`                               | `true`、`false`                                                                          | `true`           | 控制 `/>` 前的空格。                                                |
 | `html_attribute_style`                                         | `on_single_line`、`first_attribute_on_single_line`、`on_different_lines`、`do_not_touch` | `on_single_line` | 控制属性行布局。                                                    |
-| `html_attribute_wrap`                                          | `off`、`normal`、`on_every_item`、`split_into_lines`                                    | `off`            | 控制是否因 `max_line_length` 触发属性换行。`normal` 在格式化后的开始标签不超长时保持单行，超长后按 `html_attribute_style` 布局。`on_every_item` 和 `split_into_lines` 目前仅解析，尚未应用。 |
-| `ij_html_attribute_wrap`                                       | `off`、`normal`、`on_every_item`、`split_into_lines`                                    | `off`            | `html_attribute_wrap` 的兼容别名；两者同时存在时标准键优先。`on_every_item` 和 `split_into_lines` 目前仅解析，尚未应用。 |
+| `html_attribute_wrap`                                          | `off`、`normal`、`on_every_item`、`split_into_lines`                                    | `off`            | 控制是否因 `max_line_length` 触发属性换行。`normal` 在格式化后的开始标签不超长时保持单行，超长后按 `html_attribute_style` 布局。 |
+| `ij_html_attribute_wrap`                                       | `off`、`normal`、`on_every_item`、`split_into_lines`                                    | `off`            | `html_attribute_wrap` 的兼容别名；两者同时存在时标准键优先。 |
 | `html_attribute_indent`                                        | `single_indent`、`double_indent`、`align_by_first_attribute`                             | `single_indent`  | 控制多行属性的缩进。                                                |
 | `html_max_blank_lines_between_tags`                            | 非负整数                                                                                 | `1`              | 限制相邻标签之间，以及顶层 Razor 指令与后续标签之间的现有空行数。 |
 | `html_linebreak_before_all_elements`                           | `true`、`false`                                                                          | `false`          | 启用时将每个元素放到新行。                                          |
@@ -167,8 +166,7 @@ C# 格式化使用 Roslyn 语法树与格式化服务。Workbench 的换行层�
 单个超长属性值不会被拆分，格式化器也不会单独将 `>` 或 `/>` 移到新行。`max_line_length = off` 会关闭
 基于长度的属性换行。
 
-兼容值 `on_every_item` 和 `split_into_lines` 可以被解析，但目前不会增加换行行为；配置这些值时，已有的
-`html_attribute_style` 行为仍然生效。
+`on_every_item` 和 `split_into_lines` 不会触发属性换行。`html_attribute_style` 仍然生效。
 
 还支持以下 HTML 专属缩进别名：
 
@@ -178,13 +176,8 @@ html_indent_size = 4
 html_tab_width = 4
 ```
 
-Razor 指令、标签、属性、控制块、内嵌 C# 与 range 分类共用同一个 source-preserving
-`RazorDocumentModel`；内嵌 C# 区域使用 Roslyn 格式化。
-
-`html_linebreaks_around_razor_statements` 同时支持兼容形式
-`resharper_html_linebreaks_around_razor_statements`；两者同时存在时，无前缀属性优先。当前安全范围仅包括同一行内
-完整的 `if`、`for`、`foreach`、`while`、`switch`、`using` 和 `lock` 控制语句。带 `else`、`catch`、`finally`
-的连续结构、`do`/`while` 以及跨行内联控制不会被解释为完整内联语句，而是保持不变。
+`html_linebreaks_around_razor_statements` 适用于单行内完整的 `if`、`for`、`foreach`、`while`、`switch`、`using` 和 `lock` 语句。
+跨行语句、`do`/`while` 及带 `else`、`catch` 或 `finally` 的连续结构保持原样。
 
 #### HTML 解析优先级
 
@@ -192,24 +185,17 @@ HTML/Razor 标签格式化对每项适用配置使用以下优先级：
 
 1. 项目 `.editorconfig` 中无前缀的 `html_*` 属性。
 2. 兼容的 `resharper_html_*` 属性。
-3. C# Formatting Core 默认值。
+3. 格式化器默认值。
 
-缩进的完整解析链为：`html_indent_*` → `resharper_html_indent_*` → 标准 `indent_*`/`tab_width` → 当前
-`TextEditor.options` → C# Formatting Core 默认值。对于不存在标准 EditorConfig 或 VS Code 等价项的 HTML
-规则，会从项目的语言专属配置直接回退到对应的 Core 默认值。
+缩进设置优先使用 HTML 专属属性和兼容别名。两者都未设置时，依次使用标准 `indent_*` 和 `tab_width`、
+VS Code 编辑器设置、格式化器默认值。
 
-### 动态配置解析优先级
+### VS Code 备用设置
 
-动态缩进属性和 `max_line_length` 独立使用以下优先级：
+缺少对应的 EditorConfig 属性时，Workbench 使用以下 VS Code 设置。
 
-1. 匹配的项目 `.editorconfig` 属性。
-2. 当前 VS Code 编辑器选项。
-3. C# Formatting Core 默认值。
-
-VS Code fallback 映射如下：
-
-| Workbench 值        | VS Code 编辑器选项                |
-| ------------------- | --------------------------------- |
+| 属性 | VS Code 设置 |
+| --- | --- |
 | 缩进风格            | `TextEditor.options.insertSpaces` |
 | 缩进宽度和 Tab 宽度 | `TextEditor.options.tabSize`      |
 | 最大行宽            | `editor.wordWrapColumn`           |
@@ -257,30 +243,11 @@ max_line_length = 120
 max_line_length = off
 ```
 
-### EditorConfig 发现与匹配
+### 文件查找与匹配
 
-C# Workbench 将 EditorConfig 的发现与匹配交给 TypeScript `editorconfig` 包，包括：
+Workbench 从目标文件所在目录向上查找，遇到 `root = true` 或文件系统根目录时停止。
+匹配文件路径的配置节会合并，离目标文件更近的配置文件优先。使用 `unset` 可以取消继承的属性。
 
-- 从目标文件目录向文件系统根目录搜索。
-- 合并多个 `.editorconfig` 文件中匹配的 section。
-- 应用 section glob 模式。
-- 在 `root = true` 处停止继续搜索。
-- 应用 `unset` 语义。
+### 适用范围
 
-### 已解析但尚未应用
-
-解析后的属性映射中还可能包含其他 EditorConfig 和 .NET 代码风格属性，但 Workbench 目前不会执行其行为，例如：
-
-- `utf-16be`
-- `utf-16le`
-- `latin1` 字符集转码
-- `dotnet_*`
-- 除上文所列缩进、换行、空格和单行保留规则之外的 C# 格式化属性
-- 除上文所列标签规则之外的 HTML 格式化属性
-
-只有在 Workbench 已实现并验证某项属性后，才应将其移动到“已应用”列表。
-
-## VS Code 设置
-
-C# Workbench 当前没有定义扩展专属的格式化风格设置。VS Code 编辑器选项只在对应 `.editorconfig` 属性缺失时
-作为动态 fallback 使用。
+只有本文列出的格式化属性会影响输出。格式化不会重命名符号、改变 `var` 的用法，或将文件转码为 UTF-16、Latin-1。

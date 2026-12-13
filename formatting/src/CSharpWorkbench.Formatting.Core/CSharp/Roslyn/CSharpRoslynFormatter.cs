@@ -102,6 +102,12 @@ public sealed class CSharpRoslynFormatter(IEnumerable<ICSharpWorkbenchFormatting
             SourceText.From(parserSource));
         var ruleRoot = ApplyWorkbenchRules(root, formattingSpan, request.Options, cancellationToken);
         var ruleDocument = originalDocument.WithSyntaxRoot(ruleRoot);
+        if (request.Kind == CSharpFormattingKind.Document &&
+            (request.Options.SortSystemDirectivesFirst.HasValue || request.Options.SeparateImportDirectiveGroups.HasValue) &&
+            ruleRoot.DescendantNodes().OfType<UsingDirectiveSyntax>().Any())
+        {
+            ruleDocument = await OrganizeImportsAsync(ruleDocument, request.Options, cancellationToken).ConfigureAwait(false);
+        }
         var optionSet = RoslynFormattingOptionsMapper.Apply(workspace.Options, request.Options);
         var formattedDocument = request.Kind == CSharpFormattingKind.Range
         ? await Formatter.FormatAsync(ruleDocument, formattingSpan, optionSet, cancellationToken).ConfigureAwait(false)
@@ -113,6 +119,11 @@ public sealed class CSharpRoslynFormatter(IEnumerable<ICSharpWorkbenchFormatting
             parserSource.Length,
             cancellationToken);
         var formattedText = await formattedDocument.GetTextAsync(cancellationToken).ConfigureAwait(false);
+        var formattedRoot = await formattedDocument.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
+        formattedText = ContinuationIndentation.Apply(formattedRoot!, formattedText, request.Options,
+            request.Kind == CSharpFormattingKind.Range
+                ? AdjustSpanForLengthChange(formattingSpan, parserSource.Length, formattedText.Length)
+                : null, cancellationToken);
         if (request.Kind == CSharpFormattingKind.Document)
         {
             formattedText = SourceText.From(
@@ -154,6 +165,21 @@ public sealed class CSharpRoslynFormatter(IEnumerable<ICSharpWorkbenchFormatting
                 new CSharpTextSpan(0, request.Source.Length)),
             _ => CSharpFormattingResult.Unchanged,
         };
+    }
+
+    private static async Task<Document> OrganizeImportsAsync(
+        Document document, CSharpFormattingOptions options, CancellationToken cancellationToken)
+    {
+        // OrganizeImportsAsync reads document configuration rather than the formatter's OptionSet.
+        var directory = Path.GetTempPath();
+        var config = "root = true\n[*.cs]\n" +
+            $"dotnet_sort_system_directives_first = {(options.SortSystemDirectivesFirst ?? true ? "true" : "false")}\n" +
+            $"dotnet_separate_import_directive_groups = {(options.SeparateImportDirectiveGroups ?? false ? "true" : "false")}\n";
+        var project = document.WithFilePath(Path.Combine(directory, document.Name)).Project
+            .AddAnalyzerConfigDocument(".editorconfig", SourceText.From(config),
+                filePath: Path.Combine(directory, ".editorconfig")).Project;
+        return await Formatter.OrganizeImportsAsync(project.GetDocument(document.Id)!, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     private static SyntaxTree Parse(

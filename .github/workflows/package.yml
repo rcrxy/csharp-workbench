@@ -201,3 +201,40 @@ jobs:
           gh release upload "$GITHUB_REF_NAME" dist/*.vsix \
             --repo "$GITHUB_REPOSITORY" \
             --clobber
+
+  marketplace:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [validate, release]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install the locked vsce CLI
+        run: npm ci --ignore-scripts
+
+      - name: Download verified VSIX files
+        uses: actions/download-artifact@v4
+        with:
+          pattern: csharp-workbench-${{ needs.validate.outputs.version }}-*
+          path: dist
+          merge-multiple: true
+
+      - name: Publish both platforms to VS Code Marketplace
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          if [[ -z "$VSCE_PAT" ]]; then
+            echo "::error::Set the VSCE_PAT Actions secret and rerun this failed job."
+            exit 1
+          fi
+          node_modules/.bin/vsce publish --skip-duplicate --packagePath \
+            "dist/csharp-workbench-${VERSION}-win32-x64.vsix" \
+            "dist/csharp-workbench-${VERSION}-linux-x64.vsix"

@@ -2,23 +2,16 @@
 
 [简体中文](SUPPORTED_CONFIGURATIONS.zh-cn.md)
 
-This document records configuration properties that C# Workbench currently interprets and applies. A property being
-returned by the `editorconfig` parser does not mean that Workbench implements its behavior.
-
 ## EditorConfig
 
-### Resolution Architecture
+### Configuration precedence
 
-The TypeScript extension host uses the `editorconfig` package to resolve matching project files and sends the resulting
-raw string key/value map to the Formatter Tool. The C# Formatting Core interprets supported properties and owns every
-fixed formatting default. There is no bundled default EditorConfig Profile.
-
-The general resolution order is:
+C# Workbench uses the first available value in this order.
 
 1. Matching project `.editorconfig` property.
 2. A compatible alias where the specific rule supports one.
 3. Current VS Code editor or document state, only for properties with a dynamic equivalent.
-4. The default defined by the C# Formatting Core.
+4. The default defined by the formatter.
 
 ### Applied Properties
 
@@ -33,13 +26,11 @@ The general resolution order is:
 | `trim_trailing_whitespace` | `true`, `false` | Removes trailing spaces and tabs before line breaks when enabled.               |
 | `charset` | `utf-8`, `utf-8-bom` | Adds or removes the UTF-8 BOM when formatting. Other EditorConfig charset values are parsed but do not trigger file transcoding. |
 
-These properties currently apply to Razor and C# document formatting. `max_line_length` currently wraps C# documents
-and C# code inside Razor `@code` and `@functions` blocks. Razor/HTML markup attributes use it when
-`html_attribute_wrap = normal`.
+`max_line_length` applies to C# documents and embedded C# in Razor `@code` and `@functions` blocks. It also controls
+Razor and HTML attribute wrapping when `html_attribute_wrap = normal`.
 
-For C# **Format Document**, all properties in this table are applied. **Format Selection** applies indentation and
-`trim_trailing_whitespace` only within the selected full lines; it does not change document-wide line endings, the
-final newline, or the BOM.
+In C#, **Format Selection** limits edits to the affected syntax and leaves document-wide line endings,
+the final newline, and the BOM unchanged.
 
 ### C# Indentation
 
@@ -51,9 +42,6 @@ final newline, or the BOM.
 | `csharp_indent_switch_labels`            | `true`, `false`                                    | `true`                  | Indents `case` and `default` labels relative to the containing switch statement. |
 | `csharp_indent_case_contents_when_block` | `true`, `false`                                    | `true`                  | Indents an explicit block and its statements under a case label.                 |
 | `csharp_indent_labels`                   | `flush_left`, `one_less_than_current`, `no_change` | `one_less_than_current` | Controls indentation of ordinary statement labels.                               |
-
-Both **Format Document** and **Format Selection** are supported for C# documents.
-Razor `@code` and `@functions` blocks are formatted with Roslyn through the same Formatting Core pipeline.
 
 `csharp_indent_block_contents` also applies to C# statements and markup inside Razor control blocks. Supported control
 flows include `@if`/`else if`/`else`, `@for`, `@foreach`, `@while`, `@switch`, `@using`, `@lock`,
@@ -124,8 +112,20 @@ unchanged by these rules.
 | `csharp_preserve_single_line_blocks`     | `true`, `false`  | `true`  |
 | `dotnet_style_operator_placement_when_wrapping` | `beginning_of_line`, `end_of_line` | `beginning_of_line` |
 
-C# formatting uses Roslyn syntax trees and formatting services. Workbench's line-wrapping layer also uses Roslyn syntax
-nodes and tokens to select supported wrapping boundaries.
+Existing multiline chains, argument and parameter lists, assignments, binary and conditional expressions,
+and lambdas use syntax-based indentation. Calls in a chain align at the same depth. Nested expressions
+add one indentation level. This also applies with `max_line_length = off`.
+
+### C# Using Directives
+
+Setting either option explicitly enables Roslyn import organization for full C# documents. When both are
+absent, the original order is preserved. Selections and snippets do not reorder imports. Defaults below
+apply only when organization is enabled.
+
+| Property | Default | Behavior |
+| --- | --- | --- |
+| `dotnet_sort_system_directives_first` | `true` | Places System namespaces first. With `false`, imports still sort by name. |
+| `dotnet_separate_import_directive_groups` | `false` | With `true`, separates different top-level namespace groups with blank lines. |
 
 ### HTML And Razor Tags
 
@@ -139,8 +139,8 @@ wins.
 | `html_space_after_last_attribute`                              | `true`, `false`                                                                          | `false`          | Controls the space between the last attribute and `>`.                                                                 |
 | `html_space_before_self_closing`                               | `true`, `false`                                                                          | `true`           | Controls the space before `/>`.                                                                                        |
 | `html_attribute_style`                                         | `on_single_line`, `first_attribute_on_single_line`, `on_different_lines`, `do_not_touch` | `on_single_line` | Controls attribute line layout.                                                                                        |
-| `html_attribute_wrap`                                          | `off`, `normal`, `on_every_item`, `split_into_lines`                                     | `off`            | Controls length-based attribute wrapping. `normal` keeps a formatted opening tag on one line when it fits and applies `html_attribute_style` after it exceeds `max_line_length`. `on_every_item` and `split_into_lines` are parsed for compatibility but not currently applied. |
-| `ij_html_attribute_wrap`                                       | `off`, `normal`, `on_every_item`, `split_into_lines`                                     | `off`            | Compatibility alias for `html_attribute_wrap`; the standard key takes priority. The two non-applied values remain parse-only. |
+| `html_attribute_wrap`                                          | `off`, `normal`, `on_every_item`, `split_into_lines`                                     | `off`            | Controls length-based attribute wrapping. `normal` keeps a formatted opening tag on one line when it fits and applies `html_attribute_style` after it exceeds `max_line_length`. |
+| `ij_html_attribute_wrap`                                       | `off`, `normal`, `on_every_item`, `split_into_lines`                                     | `off`            | Compatibility alias for `html_attribute_wrap`; the standard key takes priority. |
 | `html_attribute_indent`                                        | `single_indent`, `double_indent`, `align_by_first_attribute`                             | `single_indent`  | Controls indentation of multiline attributes.                                                                          |
 | `html_max_blank_lines_between_tags`                            | Non-negative integer                                                                     | `1`              | Caps existing blank lines between adjacent tags or between a top-level Razor directive and the following tag. |
 | `html_linebreak_before_all_elements`                           | `true`, `false`                                                                          | `false`          | Places every element on a new line when enabled.                                                                       |
@@ -175,8 +175,7 @@ collapsed when their normalized single-line candidate fits. A single overlong at
 formatter does not independently move `>` or `/>` to another line. `max_line_length = off` disables length-based
 attribute wrapping.
 
-The compatibility values `on_every_item` and `split_into_lines` are parsed but currently add no wrapping behavior.
-Existing `html_attribute_style` behavior still applies when either value is configured.
+`on_every_item` and `split_into_lines` do not trigger wrapping. The configured `html_attribute_style` still applies.
 
 HTML-specific indentation aliases are also supported:
 
@@ -186,14 +185,8 @@ html_indent_size = 4
 html_tab_width = 4
 ```
 
-Razor directives, tags, attributes, control blocks, embedded C#, and range classification share a source-preserving
-`RazorDocumentModel`. Embedded C# regions are formatted with Roslyn.
-
-`html_linebreaks_around_razor_statements` also accepts the
-`resharper_html_linebreaks_around_razor_statements` compatibility form, with the unprefixed property taking priority.
-Its current safe scope is complete same-line inline `if`, `for`, `foreach`, `while`, `switch`, `using`, and `lock`
-controls. Continuation chains such as `else`, `catch`, and `finally`, `do`/`while`, and multiline inline controls are
-left unchanged rather than interpreted as a complete inline statement.
+`html_linebreaks_around_razor_statements` applies to complete inline `if`, `for`, `foreach`, `while`, `switch`, `using`, and `lock`
+statements on one line. It leaves multiline statements, `do`/`while`, and chains with `else`, `catch`, or `finally` unchanged.
 
 #### HTML Resolution Priority
 
@@ -201,24 +194,17 @@ HTML/Razor tag formatting uses this priority for every applicable setting:
 
 1. The unprefixed `html_*` property from the project `.editorconfig`.
 2. The compatible `resharper_html_*` property.
-3. The C# Formatting Core default.
+3. The formatter default.
 
-For indentation, the complete chain is `html_indent_*` → `resharper_html_indent_*` → standard `indent_*`/
-`tab_width` → current `TextEditor.options` → C# Formatting Core default. HTML rules without a standard EditorConfig or
-VS Code equivalent fall back from their project language-specific forms directly to their Core defaults.
+When neither an HTML indentation property nor its alias is set, Workbench checks the standard `indent_*` and
+`tab_width` properties, then the VS Code editor settings, then the formatter defaults.
 
-### Resolution Priority
+### VS Code fallbacks
 
-Dynamic indentation properties and `max_line_length` are resolved independently using this priority:
+When the corresponding EditorConfig property is absent, Workbench uses these VS Code settings.
 
-1. Matching `.editorconfig` property.
-2. Current VS Code editor options.
-3. C# Formatting Core default.
-
-The VS Code fallback values are:
-
-| Workbench value                | VS Code editor option             |
-| ------------------------------ | --------------------------------- |
+| Property | VS Code setting |
+| --- | --- |
 | Indentation style              | `TextEditor.options.insertSpaces` |
 | Indentation size and tab width | `TextEditor.options.tabSize`      |
 | Maximum line length            | `editor.wordWrapColumn`           |
@@ -267,31 +253,12 @@ max_line_length = 120
 max_line_length = off
 ```
 
-### EditorConfig Discovery
+### File discovery and matching
 
-C# Workbench delegates EditorConfig discovery and matching to the TypeScript `editorconfig` package. This includes:
+Workbench searches from the target file’s directory up to `root = true` or the filesystem root. Matching glob
+sections are merged, with closer files taking precedence. Use `unset` to clear an inherited property.
 
-- Searching from the target file directory toward the filesystem root.
-- Merging matching sections from multiple `.editorconfig` files.
-- Applying section glob patterns.
-- Stopping at `root = true`.
-- Applying `unset` semantics.
+### Limits
 
-### Parsed but Not Applied
-
-Other EditorConfig and .NET code-style properties may be present in the parsed property map, but Workbench does not
-currently execute them. This includes properties such as:
-
-- `utf-16be`
-- `utf-16le`
-- `latin1` charset transcoding
-- `dotnet_*`
-- C# formatting properties other than the indentation, new-line, spacing, and preservation options listed above
-- HTML formatting properties other than the tag rules listed above
-
-Move a property into the applied-properties table only after a Workbench feature implements and validates its behavior.
-
-## VS Code Settings
-
-C# Workbench currently defines no extension-specific formatting-style settings. VS Code editor indentation options are
-used only as fallback values when the corresponding `.editorconfig` properties are absent.
+Only the formatting properties listed here affect output. Formatting does not rename symbols, change `var` usage,
+or transcode files to UTF-16 or Latin-1.
