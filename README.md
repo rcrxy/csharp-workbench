@@ -75,3 +75,5 @@ TypeScript watcher, and launch the Extension Development Host. Restart the debug
 - `npm run pretest` compiles the extension and runs lint, unit, formatter, and client integration tests.
 
 See the [formatter guide](formatting/README.md) for the .NET projects and test commands.
+
+The [release guide](.github/RELEASING.md) covers automatic GitHub and VS Code Marketplace publishing on version tags.
