@@ -137,6 +137,10 @@ public sealed class CSharpFormattingOptions
 
     public int? MaxLineLength { get; set; }
 
+    public bool? SortSystemDirectivesFirst { get; set; }
+
+    public bool? SeparateImportDirectiveGroups { get; set; }
+
     public CSharpIndentationOptions CSharpIndentation { get; set; } = new();
 
     public CSharpNewLineOptions CSharpNewLines { get; set; } = new();

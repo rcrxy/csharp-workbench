@@ -61,9 +61,16 @@ internal static class CSharpSyntaxLineWrapper
             options,
             formattingSpan,
             cancellationToken);
-        return changes.Count == 0
-            ? source
-            : SourceText.From(source).WithChanges(changes).ToString();
+        if (changes.Count == 0)
+            return source;
+
+        // A new break in an already multiline list must not add another level.
+        var wrapped = tree.GetText(cancellationToken).WithChanges(changes);
+        var wrappedRoot = tree.WithChangedText(wrapped).GetRoot(cancellationToken);
+        var range = formattingSpan is TextSpan span
+            ? new TextSpan(span.Start, span.Length + wrapped.Length - source.Length)
+            : (TextSpan?)null;
+        return ContinuationIndentation.Apply(wrappedRoot, wrapped, options, range, cancellationToken).ToString();
     }
 
     private static IReadOnlyList<BreakCandidate> CollectCandidates(

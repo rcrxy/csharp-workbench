@@ -35,6 +35,8 @@ public static class CSharpFormattingOptionsResolver
         ?? fallback.TrimTrailingWhitespace
         ?? options.TrimTrailingWhitespace;
         options.Charset = ResolveCharset(Get(properties, "charset"), fallback.Charset);
+        options.SortSystemDirectivesFirst = ParseBoolean(Get(properties, "dotnet_sort_system_directives_first"));
+        options.SeparateImportDirectiveGroups = ParseBoolean(Get(properties, "dotnet_separate_import_directive_groups"));
 
         options.CSharpIndentation.IndentBlockContents = ResolveBoolean(
             properties,

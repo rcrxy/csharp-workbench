@@ -123,6 +123,19 @@ Razor 控制块同样应用这些换行规则。其左花括号使用 `csharp_ne
 C# 格式化使用 Roslyn 语法树与格式化服务。Workbench 的换行层同样通过 Roslyn 语法节点和 token 选择已支持的
 换行边界。
 
+已有的多行调用链、实参和形参列表、赋值、二元和条件表达式、Lambda 表达式按语法层级缩进。
+同一条链的续行对齐，嵌套表达式增加一级缩进。即使设置 `max_line_length = off`，仍会整理已有续行。
+
+### C# using 排序
+
+整份 C# 文档格式化时，显式设置下列任一属性会启用 Roslyn 的 using 整理功能。两项均未设置时保留原顺序。
+选区和内嵌代码片段不重排 using。下表默认值仅在启用整理后适用。
+
+| 属性 | 默认值 | 作用 |
+| --- | --- | --- |
+| `dotnet_sort_system_directives_first` | `true` | 优先排列 System 命名空间。设为 `false` 时仍按名称排序。 |
+| `dotnet_separate_import_directive_groups` | `false` | 设为 `true` 时在不同的顶级命名空间组之间插入空行。 |
+
 ### HTML 与 Razor 标签
 
 这些属性名称沿用 ReSharper/Rider HTML 格式化规则。C# Workbench 同时接受文档中的 `html_*` 形式和兼容的

@@ -127,6 +127,21 @@ unchanged by these rules.
 C# formatting uses Roslyn syntax trees and formatting services. Workbench's line-wrapping layer also uses Roslyn syntax
 nodes and tokens to select supported wrapping boundaries.
 
+Existing multiline chains, argument and parameter lists, assignments, binary and conditional expressions,
+and lambdas use syntax-based indentation. Calls in a chain align at the same depth. Nested expressions
+add one indentation level. This also applies with `max_line_length = off`.
+
+### C# Using Directives
+
+Setting either option explicitly enables Roslyn import organization for full C# documents. When both are
+absent, the original order is preserved. Selections and snippets do not reorder imports. Defaults below
+apply only when organization is enabled.
+
+| Property | Default | Behavior |
+| --- | --- | --- |
+| `dotnet_sort_system_directives_first` | `true` | Places System namespaces first. With `false`, imports still sort by name. |
+| `dotnet_separate_import_directive_groups` | `false` | With `true`, separates different top-level namespace groups with blank lines. |
+
 ### HTML And Razor Tags
 
 These property names follow the ReSharper/Rider HTML formatting rules. C# Workbench accepts both the documented
