@@ -27,6 +27,7 @@ public static class CSharpFormattingOptionsResolver
         options.Indentation.Size = indentSize;
         options.Indentation.TabWidth = tabSize;
         options.MaxLineLength = ResolveMaxLineLength(Get(properties, "max_line_length"), fallback.MaxLineLength);
+        options.WrapEntireList = fallback.WrapEntireList ?? options.WrapEntireList;
         options.LineEnding = ResolveLineEnding(Get(properties, "end_of_line"), fallback.LineEnding);
         options.InsertFinalNewline = ParseBoolean(Get(properties, "insert_final_newline"))
         ?? fallback.InsertFinalNewline

@@ -90,6 +90,8 @@ internal sealed class WireEditorFallback
 
     public int? MaxLineLength { get; init; }
 
+    public bool? WrapEntireList { get; init; }
+
     public string? LineEnding { get; init; }
 
     public bool? InsertFinalNewline { get; init; }

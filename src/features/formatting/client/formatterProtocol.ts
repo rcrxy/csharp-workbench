@@ -13,6 +13,7 @@ export interface FormatterEditorFallback {
     readonly insertSpaces?: boolean;
     readonly tabSize?: number;
     readonly maxLineLength?: number;
+    readonly wrapEntireList?: boolean;
     readonly lineEnding?: "\n" | "\r\n";
     readonly insertFinalNewline?: boolean;
     readonly trimTrailingWhitespace?: boolean;

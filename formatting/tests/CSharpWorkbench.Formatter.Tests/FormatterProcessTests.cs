@@ -101,6 +101,31 @@ public sealed class FormatterProcessTests
         await formatter.ShutdownAsync(3);
     }
 
+    [Theory]
+    [InlineData(true, "Call(\n    first,\n    second\n);")]
+    [InlineData(false, "Call(first,\n    second);")]
+    public async Task ForwardsListWrappingPreference(bool wrapEntireList, string expected)
+    {
+        await using var formatter = FormatterProcess.Start();
+        await formatter.HandshakeAsync();
+        await formatter.SendAsync(new
+        {
+            id = 2,
+            method = "formatDocument",
+            @params = new
+            {
+                language = "csharp",
+                source = "Call(first, second);",
+                resolvedEditorConfig = new Dictionary<string, string> { ["max_line_length"] = "19" },
+                editorFallback = new { wrapEntireList, maxLineLength = 128, lineEnding = "\n" },
+            },
+        });
+        using var response = await formatter.ReadAsync();
+        var change = response.RootElement.GetProperty("result").GetProperty("changes")[0];
+        Assert.Equal(expected, change.GetProperty("newText").GetString());
+        await formatter.ShutdownAsync(3);
+    }
+
     [Fact]
     public async Task FormatDocumentSupportsRazorThroughTheRealProcess()
     {

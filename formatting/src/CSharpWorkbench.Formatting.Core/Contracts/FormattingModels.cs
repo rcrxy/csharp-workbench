@@ -43,6 +43,8 @@ public sealed class EditorFallback
 
     public int? MaxLineLength { get; set; }
 
+    public bool? WrapEntireList { get; set; }
+
     public string? LineEnding { get; set; }
 
     public bool? InsertFinalNewline { get; set; }

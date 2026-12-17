@@ -21,8 +21,8 @@ public sealed class CSharpSyntaxLineWrapperTests
             ["csharp_preserve_single_line_blocks"] = "false",
         });
 
-        Assert.Contains("void Calculate(int firstArgument,\n", formatted, StringComparison.Ordinal);
-        Assert.Contains("var result = Calculate(firstArgument,\n", formatted, StringComparison.Ordinal);
+        Assert.Contains("void Calculate(\n        int firstArgument,\n        int secondArgument,\n        int thirdArgument\n    )", formatted, StringComparison.Ordinal);
+        Assert.Contains("var result = Calculate(\n            firstArgument,\n            secondArgument,\n            thirdArgument\n        );", formatted, StringComparison.Ordinal);
         Assert.Matches(@"First = firstArgument,\r?\n\s*Second = secondArgument", formatted);
     }
 

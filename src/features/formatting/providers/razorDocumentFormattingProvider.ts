@@ -165,6 +165,7 @@ function createFormatterEditorFallback(
     insertSpaces: boolean;
     tabSize: number;
     maxLineLength?: number;
+    wrapEntireList: boolean;
     lineEnding: "\n" | "\r\n";
     insertFinalNewline: boolean;
     trimTrailingWhitespace: boolean;
@@ -173,6 +174,8 @@ function createFormatterEditorFallback(
         insertSpaces: options.insertSpaces,
         tabSize: options.tabSize,
         maxLineLength: vscode.workspace.getConfiguration("editor", document.uri).get<number>("wordWrapColumn"),
+        wrapEntireList: vscode.workspace.getConfiguration("csharpWorkbench.formatting", document.uri)
+            .get<boolean>("wrapEntireList", true),
         lineEnding: document.eol === vscode.EndOfLine.CRLF ? "\r\n" : "\n",
         insertFinalNewline: true,
         trimTrailingWhitespace: false,

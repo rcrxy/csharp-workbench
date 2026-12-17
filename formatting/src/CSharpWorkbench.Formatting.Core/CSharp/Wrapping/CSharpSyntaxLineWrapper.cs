@@ -52,6 +52,27 @@ internal static class CSharpSyntaxLineWrapper
             source,
             new CSharpParseOptions(LanguageVersion.Preview, DocumentationMode.Parse, SourceCodeKind.Regular),
             cancellationToken: cancellationToken);
+
+        // Re-measure after expanding an outer list. Short nested calls usually fit
+        // on their own line and should keep their original layout.
+        while (options.WrapEntireList)
+        {
+            var text = tree.GetText(cancellationToken);
+            var breaks = PlanListBreaks(tree.GetRoot(cancellationToken), text, source,
+                maxLineLength, options, formattingSpan, cancellationToken);
+            if (breaks.Count == 0)
+                break;
+
+            var expanded = text.WithChanges(breaks);
+            var expandedTree = tree.WithChangedText(expanded);
+            var expandedRange = ResizeRange(formattingSpan, expanded.Length - text.Length);
+            var aligned = ContinuationIndentation.Apply(expandedTree.GetRoot(cancellationToken),
+                expanded, options, expandedRange, cancellationToken);
+            formattingSpan = ResizeRange(formattingSpan, aligned.Length - text.Length);
+            tree = expandedTree.WithChangedText(aligned);
+            source = aligned.ToString();
+        }
+
         var root = tree.GetRoot(cancellationToken);
         var candidates = CollectCandidates(root, source, options, cancellationToken);
         var changes = PlanChanges(
@@ -67,10 +88,80 @@ internal static class CSharpSyntaxLineWrapper
         // A new break in an already multiline list must not add another level.
         var wrapped = tree.GetText(cancellationToken).WithChanges(changes);
         var wrappedRoot = tree.WithChangedText(wrapped).GetRoot(cancellationToken);
-        var range = formattingSpan is TextSpan span
-            ? new TextSpan(span.Start, span.Length + wrapped.Length - source.Length)
-            : (TextSpan?)null;
+        var range = ResizeRange(formattingSpan, wrapped.Length - source.Length);
         return ContinuationIndentation.Apply(wrappedRoot, wrapped, options, range, cancellationToken).ToString();
+    }
+
+    private static TextSpan? ResizeRange(TextSpan? range, int delta) =>
+        range is TextSpan span ? new TextSpan(span.Start, span.Length + delta) : null;
+
+    private static List<TextChange> PlanListBreaks(
+        SyntaxNode root, SourceText text, string source, int limit, CSharpFormattingOptions options,
+        TextSpan? range, CancellationToken cancellationToken)
+    {
+        var longLines = new HashSet<int>();
+        foreach (var line in text.Lines)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (VisualWidth(source, line.Start, line.End, options.Indentation.TabWidth) >= limit)
+                longLines.Add(line.LineNumber);
+        }
+
+        var edits = new List<TextChange>();
+        if (longLines.Count == 0)
+            return edits;
+
+        // Prefer the outer list that crosses the limit, then the closest preceding
+        // list when a suffix such as .ToList() is what pushed the line over.
+        var lists = root.DescendantNodes(n => n is not InterpolatedStringExpressionSyntax)
+            .Where(n => n is BaseArgumentListSyntax or BaseParameterListSyntax or InitializerExpressionSyntax)
+            .Where(n => !n.ContainsDiagnostics && (range is null || Contains(range.Value, n.Span)))
+            .Where(n => text.Lines.IndexOf(n.SpanStart) != text.Lines.IndexOf(n.Span.End - 1) ||
+                longLines.Contains(text.Lines.IndexOf(n.SpanStart)))
+            .OrderBy(n => VisualWidth(source, text.Lines.GetLineFromPosition(n.SpanStart).Start,
+                n.SpanStart, options.Indentation.TabWidth) >= limit)
+            .ThenByDescending(n => n.Span.End);
+        foreach (var node in lists)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var firstLine = text.Lines.IndexOf(node.SpanStart);
+            var lastLine = text.Lines.IndexOf(node.Span.End - 1);
+            if (!node.ChildNodes().Any() || firstLine == lastLine && !longLines.Contains(firstLine))
+                continue;
+
+            var boundaries = new List<TextSpan>();
+            var trigger = false;
+            foreach (var token in node.ChildNodes().Select(item => item.GetFirstToken()).Append(node.GetLastToken()))
+            {
+                var previous = token.GetPreviousToken();
+                var start = previous.Span.End;
+                // Leave trailing block comments with their token and replace only
+                // horizontal whitespace. Never consume a directive or line break.
+                foreach (var trivia in previous.TrailingTrivia)
+                {
+                    if (trivia.IsKind(SyntaxKind.MultiLineCommentTrivia))
+                        start = trivia.Span.End;
+                }
+                if (!TryGetHorizontalWhitespace(source, start, token.SpanStart, out _))
+                    continue;
+                boundaries.Add(TextSpan.FromBounds(start, token.SpanStart));
+                trigger |= longLines.Contains(text.Lines.IndexOf(token.SpanStart));
+            }
+            if (!trigger)
+                continue;
+
+            if (node is InitializerExpressionSyntax initializer &&
+                GetInitializerBraceWhitespace(initializer, source, options.CSharpNewLines) is { } brace &&
+                (range is null || Contains(range.Value, brace)))
+                edits.Add(new TextChange(brace, options.LineEnding + GetLineIndentation(source, text.Lines[firstLine].Start)));
+            foreach (var boundary in boundaries)
+                edits.Add(new TextChange(boundary, options.LineEnding));
+            for (var line = firstLine; line <= lastLine; line++)
+                longLines.Remove(line);
+            if (longLines.Count == 0)
+                break;
+        }
+        return edits;
     }
 
     private static IReadOnlyList<BreakCandidate> CollectCandidates(
@@ -82,7 +173,7 @@ internal static class CSharpSyntaxLineWrapper
         var candidates = new List<BreakCandidate>();
         var seen = new HashSet<(int Start, int Length)>();
 
-        foreach (var node in root.DescendantNodes())
+        foreach (var node in root.DescendantNodes(n => !options.WrapEntireList || n is not InterpolatedStringExpressionSyntax))
         {
             cancellationToken.ThrowIfCancellationRequested();
             switch (node)

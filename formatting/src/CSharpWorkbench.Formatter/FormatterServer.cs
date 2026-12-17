@@ -355,6 +355,7 @@ internal sealed class FormatterServer
             InsertSpaces = fallback.InsertSpaces,
             TabSize = fallback.TabSize,
             MaxLineLength = fallback.MaxLineLength,
+            WrapEntireList = fallback.WrapEntireList,
             LineEnding = fallback.LineEnding,
             InsertFinalNewline = fallback.InsertFinalNewline,
             TrimTrailingWhitespace = fallback.TrimTrailingWhitespace,

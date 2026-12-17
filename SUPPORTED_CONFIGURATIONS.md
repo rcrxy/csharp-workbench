@@ -112,6 +112,11 @@ unchanged by these rules.
 | `csharp_preserve_single_line_blocks`     | `true`, `false`  | `true`  |
 | `dotnet_style_operator_placement_when_wrapping` | `beginning_of_line`, `end_of_line` | `beginning_of_line` |
 
+The VS Code setting `csharpWorkbench.formatting.wrapEntireList` is enabled by default. When a C# line reaches
+`max_line_length`, arguments, parameters, indexer arguments and initializer elements wrap one per line.
+The closing delimiter aligns with the opening line. Nested calls expand only if they still reach the limit.
+Disable the setting to wrap only as needed. `max_line_length = off` disables both forms of automatic wrapping.
+
 Existing multiline chains, argument and parameter lists, assignments, binary and conditional expressions,
 and lambdas use syntax-based indentation. Calls in a chain align at the same depth. Nested expressions
 add one indentation level. This also applies with `max_line_length = off`.

@@ -11,5 +11,6 @@
     "razorComponent": "Razor Component",
     "razorComponentFiles": "Razor Component with Code-Behind and CSS",
     "logging.enabled.description": "Enable formatting logs and show the C# Workbench output channel.",
-    "fileCreation.enabled.description": "Enable C# Workbench commands and Explorer menu for creating C# and Razor files."
+    "fileCreation.enabled.description": "Enable C# Workbench commands and Explorer menu for creating C# and Razor files.",
+    "formatting.wrapEntireList.description": "When a C# line reaches the length limit, place each argument, parameter or initializer element on its own line and align the closing delimiter. Disable to wrap only as needed."
 }

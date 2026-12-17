@@ -31,6 +31,9 @@ html_attribute_wrap = normal
 html_attribute_style = first_attribute_on_single_line
 ```
 
+At the line limit, C# Workbench puts each argument, parameter or initializer element on its own line.
+Turn off `csharpWorkbench.formatting.wrapEntireList` in VS Code to wrap only as needed.
+
 See the [configuration reference](SUPPORTED_CONFIGURATIONS.md) for supported values, defaults, aliases,
 and VS Code fallback settings.
 

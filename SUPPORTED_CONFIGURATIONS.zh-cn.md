@@ -109,6 +109,10 @@ Razor 控制块同样应用这些换行规则。其左花括号使用 `csharp_ne
 | `csharp_preserve_single_line_blocks`     | `true`、`false` | `true` |
 | `dotnet_style_operator_placement_when_wrapping` | `beginning_of_line`、`end_of_line` | `beginning_of_line` |
 
+VS Code 设置 `csharpWorkbench.formatting.wrapEntireList` 默认开启。C# 代码行达到 `max_line_length` 时，
+实参、形参、索引器参数和初始化器元素逐项换行，右括号与起始行对齐。嵌套调用在外层换行后仍达到上限时才展开。
+关闭该设置可恢复原来的按需换行。`max_line_length = off` 会关闭这两种自动换行方式。
+
 已有的多行调用链、实参和形参列表、赋值、二元和条件表达式、Lambda 表达式按语法层级缩进。
 同一条链的续行对齐，嵌套表达式增加一级缩进。即使设置 `max_line_length = off`，仍会整理已有续行。
 

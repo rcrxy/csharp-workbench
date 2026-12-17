@@ -137,6 +137,8 @@ public sealed class CSharpFormattingOptions
 
     public int? MaxLineLength { get; set; }
 
+    public bool WrapEntireList { get; set; } = true;
+
     public bool? SortSystemDirectivesFirst { get; set; }
 
     public bool? SeparateImportDirectiveGroups { get; set; }

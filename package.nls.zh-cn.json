@@ -11,5 +11,6 @@
     "razorComponent": "Razor 组件",
     "razorComponentFiles": "Razor 组件（代码后置和 CSS）",
     "logging.enabled.description": "启用格式化日志并显示 C# Workbench 输出通道。",
-    "fileCreation.enabled.description": "启用 C# Workbench 的 C# 和 Razor 文件创建命令及资源管理器菜单。"
+    "fileCreation.enabled.description": "启用 C# Workbench 的 C# 和 Razor 文件创建命令及资源管理器菜单。",
+    "formatting.wrapEntireList.description": "C# 代码行达到长度上限时，将实参、形参或初始化器元素逐项换行，并对齐右括号。关闭后仅按需换行。"
 }
