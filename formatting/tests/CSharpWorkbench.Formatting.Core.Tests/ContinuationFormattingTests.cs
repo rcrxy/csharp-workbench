@@ -6,6 +6,33 @@ namespace CSharpWorkbench.Formatting.Core.Tests;
 
 public sealed class ContinuationFormattingTests
 {
+    [Fact]
+    public async Task AlignsNestedCollectionInitializersBeforeChainedCalls()
+    {
+        const string expected = """
+            class View {
+                private ListBox BuildVideoList() =>
+                    new ListBox() {
+                        Styles = {
+                            new Style(x => x.OfType<ListBoxItem>()) {
+                                Setters = {
+                                    new Setter(
+                                        ListBoxItem.HorizontalContentAlignmentProperty,
+                                        HorizontalAlignment.Stretch
+                                    )
+                                }
+                            }
+                        }
+                    }
+                        .ItemsSource(VM, e => e.VideoList);
+            }
+            """;
+        var options = new CSharpFormattingOptions();
+        options.CSharpNewLines.BeforeOpenBrace = CSharpOpenBraceMode.None;
+        var source = expected.Replace("            new Style", "                        new Style");
+        await CheckAsync(source, expected, options);
+    }
+
     [Theory]
     [InlineData("var videosPath = files\n      .Where(path => SupportVideoExtension.Contains(Path.GetExtension(path)))\n .ToList();",
         "var videosPath = files\n   .Where(path => SupportVideoExtension.Contains(Path.GetExtension(path)))\n   .ToList();")]

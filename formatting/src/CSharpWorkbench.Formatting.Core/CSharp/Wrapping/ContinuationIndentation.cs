@@ -41,6 +41,11 @@ internal static class ContinuationIndentation
                 case ConditionalAccessExpressionSyntax access:
                     Align(ChainStart(access), access.OperatorToken.SpanStart);
                     break;
+                case InitializerExpressionSyntax initializer:
+                    foreach (var expression in initializer.Expressions)
+                        Align(initializer, expression.SpanStart);
+                    Align(initializer, initializer.CloseBraceToken.SpanStart, 0);
+                    break;
                 case BaseArgumentListSyntax or BaseParameterListSyntax:
                     foreach (var item in node.ChildNodes())
                         Align(node, item.SpanStart);
